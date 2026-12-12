@@ -58,5 +58,5 @@ def test_unknown_health_carries_the_operational_note():
     out = json.loads(tools.win_disk_table({}))
     unknown = [row for row in out["rows"]
                if row["kind"] == "disk" and row["health"] == "unknown"]
-    if unknown:  # the writing machine's healthy NVMe answers exactly this
+    if unknown:
         assert any("OperationalStatus is the other signal" in note for note in out["notes"])

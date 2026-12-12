@@ -38,10 +38,9 @@ volume label, a disk model, a serial number, or a disk number (`0`, `disk 0`):
 
 ## The "unknown" health word
 
-`MSFT_PhysicalDisk.HealthStatus` answered `0` (unknown) on the writing
-machine's perfectly healthy NVMe — not a fault. When the word reads unknown,
-both signals are shown: the health word and `OperationalStatus` (which said
-`ok`), and the notes say exactly that.
+[MSFT_PhysicalDisk.HealthStatus](https://learn.microsoft.com/en-us/windows-hardware/drivers/storage/msft-physicaldisk)
+uses `0` for healthy, `1` for warning, `2` for unhealthy and `5` for unknown.
+When health is unknown, see `OperationalStatus` for additional context.
 
 ## Cost and reach
 
