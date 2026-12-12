@@ -10,10 +10,9 @@ DISK_TABLE = {
         "capacity, free space with its percentage, fixed/removable/network/"
         "cd-rom, the disk a volume lives on, the UNC path behind a mapped "
         "drive) in one table. Volumes without a drive letter (EFI, recovery, "
-        "WINRE) are hidden unless include_letterless is set. The health word "
-        "'unknown' is what the storage stack reports on a perfectly healthy "
-        "NVMe - when it appears, OperationalStatus is the other signal and the "
-        "notes say so. Use it for 'why is the disk slow', 'will this drive "
+        "WINRE) are hidden unless include_letterless is set. When health is "
+        "unknown, check OperationalStatus for additional context. "
+        "Use it for 'why is the disk slow', 'will this drive "
         "fail', 'where did the space go'. Read-only: nothing is "
         "defragmented, formatted, resized, checked or repaired. Windows only."
     ),
@@ -51,10 +50,9 @@ DISK_TABLE = {
 DISK_DETAIL = {
     "name": "win_disk_detail",
     "description": (
-        "One disk or one volume read in full: the health in words (warning, "
-        "unhealthy, and 'unknown', which the storage stack reports on a "
-        "perfectly healthy NVMe while OperationalStatus says ok - both are "
-        "shown), the partition layout decoded from its GUID type (efi system, "
+        "One disk or one volume read in full: the health in words (healthy, "
+        "warning, unhealthy or unknown) alongside OperationalStatus, the "
+        "partition layout decoded from its GUID type (efi system, "
         "microsoft reserved, basic data, windows recovery) with each "
         "partition's size, offset and letter, the largest contiguous free "
         "extent, and for a volume the free-space verdict in words (under 5 "

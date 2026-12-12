@@ -10,10 +10,9 @@ GPT, five partitions, four volumes (C:, D:, WINRE_DRV, SYSTEM_DRV), unelevated.
   `HealthStatus` 0, `OperationalStatus` [2], `SpindleSpeed` 0, exact size.
   The enums are numbers on a Chinese-language install — the display language
   never reaches the answer.
-- **`HealthStatus` can read `unknown` (0) on a healthy NVMe.** The probe's disk
-  is healthy and answers exactly that, while `OperationalStatus` says `[2]`
-  (ok). Both are reported; the notes and the detail's health sentence say so
-  whenever the word is unknown. Unknown is not treated as failing.
+- **The probe's NVMe reported healthy.** Its `HealthStatus` was `0` (healthy)
+  and its `OperationalStatus` was `[2]` (ok). The synthetic USB fixture covers
+  the separate `5` (unknown) health status.
 - **`MSFT_Disk.PartitionStyle`**: 2 on this GPT disk; decoded as
   1=mbr, 2=gpt.
 - **`MSFT_Partition.Type` is never populated** — `null` for all five

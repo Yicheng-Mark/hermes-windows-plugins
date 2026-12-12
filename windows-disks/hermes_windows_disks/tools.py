@@ -78,12 +78,8 @@ def _health_reading(health: str, operational: List[str]) -> str:
         return "the disk reports healthy"
     if health in {"warning", "unhealthy"}:
         return f"the disk reports {health} - back up before anything else"
-    # 'unknown': the writing machine's healthy NVMe answers exactly this
-    if operational == ["ok"]:
-        return ("the storage stack's health word is unknown - it answers exactly this on a "
-                "healthy NVMe; OperationalStatus, ok here, is the other signal")
-    return ("the storage stack's health word is unknown - it answers exactly this on a healthy "
-            f"NVMe; OperationalStatus here says {', '.join(operational) or 'nothing'}")
+    return (f"the disk reports {health} health - "
+            f"OperationalStatus says {', '.join(operational) or 'nothing'}")
 
 
 def _build(raw: Dict[str, List[Dict[str, Any]]]) -> Dict[str, List[Dict[str, Any]]]:
@@ -220,9 +216,8 @@ def win_disk_table(args: Dict[str, Any], **kwargs: Any) -> str:
             notes.append(f"disk {disk['disk']} ({disk['model']}) reports {disk['health']} - "
                          "back up before anything else; win_disk_detail reads it in full")
         elif disk["health"] == "unknown":
-            notes.append(f"disk {disk['disk']} ({disk['model']}) health reads unknown - the "
-                         "storage stack answers exactly this on a healthy NVMe; OperationalStatus "
-                         "is the other signal")
+            notes.append(f"disk {disk['disk']} ({disk['model']}) health reads unknown - "
+                         "OperationalStatus is the other signal")
     tight = [f"{v['drive']} {v['free_pct']}% free" for v in shown_volumes
              if v["drive"] and isinstance(v["free_pct"], (int, float))
              and v["free_pct"] < LOW_FREE_PCT]

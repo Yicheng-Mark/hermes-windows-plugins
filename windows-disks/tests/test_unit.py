@@ -1,7 +1,7 @@
 """Unit tests: every layer with fakes - no PowerShell, no CIM.
 
 The fixtures are the shapes the writing machine really answered (a one-disk NVMe
-GPT layout whose health word reads unknown while OperationalStatus says ok) and
+GPT layout whose health word reads healthy while OperationalStatus says ok) and
 a richer two-disk shape that covers mbr type bytes, a network volume with a UNC,
 and the free-space thresholds.
 """
@@ -71,7 +71,7 @@ RICH = {
         {"id": "1", "model": "WDC WD40EFRX", "serial": "WD-WCC4E1234567",
          "media": 3, "bus": 11, "health": 2, "op": [3, 5], "size": 4000787030016, "spindle": 7200},
         {"id": "2", "model": "SanDisk Ultra USB", "serial": "0101abcdef0123456789",
-         "media": 99, "bus": 99, "health": 0, "op": [2], "size": 64003876659, "spindle": 0},
+         "media": 99, "bus": 99, "health": 5, "op": [2], "size": 64003876659, "spindle": 0},
     ],
     "disks": [
         {"number": 0, "style": 2, "guid": "{aaa}", "boot": True, "system": True,
@@ -152,7 +152,11 @@ def _detail(fixture, **args) -> dict:
 def test_enum_words_from_the_real_machine():
     assert enums.decode(enums.MEDIA_TYPE, 4) == "ssd"
     assert enums.decode(enums.BUS_TYPE, 17) == "nvme"
-    assert enums.decode(enums.HEALTH_STATUS, 0) == "unknown"
+    assert enums.decode(enums.HEALTH_STATUS, 0) == "healthy"
+    assert enums.decode(enums.HEALTH_STATUS, 1) == "warning"
+    assert enums.decode(enums.HEALTH_STATUS, 2) == "unhealthy"
+    assert enums.decode(enums.HEALTH_STATUS, 5) == "unknown"
+    assert enums.decode(enums.HEALTH_STATUS, 3) == "unknown(3)"
     assert enums.decode_list(enums.OPERATIONAL_STATUS, [2]) == ["ok"]
     assert enums.decode(enums.DRIVE_TYPE, 4) == "network"
     assert enums.decode(enums.PARTITION_STYLE, 2) == "gpt"
@@ -217,7 +221,10 @@ def test_table_links_each_volume_to_its_disk(machine):
 def test_table_health_notes_unknown_and_warning(rich):
     out = _table(RICH)
     joined = " ".join(out["notes"])
-    assert "reports warning - back up" in joined  # the WDC disk
+    assert "Samsung SSD 990 PRO) reports warning - back up" in joined
+    assert "WDC WD40EFRX) reports unhealthy - back up" in joined
+    assert "SanDisk Ultra USB) health reads unknown" in joined
+    assert "OperationalStatus" in joined
     assert "unknown(99)" in json.dumps(out)  # the USB stick's unseen enum values
 
 
@@ -283,7 +290,8 @@ def test_detail_by_label_finds_the_volume(machine):
 def test_detail_by_model_reads_the_disk_with_its_health_sentence(machine):
     out = _detail(MACHINE, target="umis")
     assert out["matched"] == "disk"
-    assert "unknown" in out["health"] and "OperationalStatus" in out["health"]
+    assert out["disk"]["health"] == "healthy"
+    assert out["health"] == "the disk reports healthy"
     assert out["disk"]["partition_style"] == "gpt"
     assert out["disk"]["boot"] is True and out["disk"]["system"] is True
 
@@ -305,7 +313,10 @@ def test_detail_disk_layout_decodes_every_partition(machine):
 def test_detail_by_serial_and_by_disk_number_words(rich):
     by_serial = _detail(RICH, target="WD-WCC4E")
     assert by_serial["matched"] == "disk" and by_serial["disk"]["model"] == "WDC WD40EFRX"
-    assert "warning" in by_serial["health"]
+    assert "unhealthy" in by_serial["health"]
+    assert "warning" in _detail(RICH, target="Samsung")["health"]
+    unknown = _detail(RICH, target="SanDisk")["health"]
+    assert "unknown" in unknown and "OperationalStatus" in unknown
     for target in ("1", "disk 2"):
         out = _detail(RICH, target=target)
         assert out["matched"] == "disk"

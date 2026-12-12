@@ -39,11 +39,12 @@ BUS_TYPE = {
     17: "nvme",
 }
 
+# MSFT_PhysicalDisk.HealthStatus
 HEALTH_STATUS = {
-    0: "unknown",
-    1: "healthy",
-    2: "warning",
-    3: "unhealthy",
+    0: "healthy",
+    1: "warning",
+    2: "unhealthy",
+    5: "unknown",
 }
 
 # CIM_LogicalDevice operational states; the storage stack in practice answers
