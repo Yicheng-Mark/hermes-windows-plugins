@@ -21,6 +21,9 @@ ENV_DISTRO = "HERMES_WSL_DISTRO"
 ENV_USER = "HERMES_WSL_USER"
 ENV_MOUNT_ROOT = "HERMES_WSL_MOUNT_ROOT"
 
+#: Per-directory distro routing: ``prefix=Distro;prefix2=Distro2`` or a JSON object.
+ENV_DISTRO_MAP = "HERMES_WSL_DISTRO_MAP"
+
 #: ``C:\Users\me`` / ``C:/Users/me`` / ``C:`` — the drive letter is the whole parse.
 _DRIVE_RE = re.compile(r"^(?P<drive>[A-Za-z]):(?P<rest>.*)$", re.DOTALL)
 
@@ -135,3 +138,49 @@ def resolve_distro(explicit: Optional[str], available: list[str], default: Optio
     if default:
         return default
     return available[0] if available else None
+
+
+def parse_distro_map(raw: str) -> dict[str, str]:
+    """Parse ``prefix=Distro;prefix2=Distro2`` (or a JSON object) into ``{prefix: distro}``.
+
+    Malformed entries are dropped; an empty result means no per-directory routing.
+    """
+    import json
+
+    text = (raw or "").strip()
+    if not text:
+        return {}
+    out: dict[str, str] = {}
+    if text.startswith("{"):
+        try:
+            data = json.loads(text)
+        except ValueError:
+            return {}
+        if isinstance(data, dict):
+            for prefix, distro in data.items():
+                p, d = str(prefix).strip(), str(distro).strip()
+                if p and d:
+                    out[p] = d
+        return out
+    for chunk in text.split(";"):
+        if "=" not in chunk:
+            continue
+        prefix, _, distro = chunk.partition("=")
+        p, d = prefix.strip(), distro.strip()
+        if p and d:
+            out[p] = d
+    return out
+
+
+def resolve_distro_for_cwd(cwd: Optional[str], mapping: dict[str, str]) -> Optional[str]:
+    """Longest matching prefix in *mapping* for *cwd* (host, UNC or POSIX form), or None."""
+    target = (cwd or "").replace("\\", "/").rstrip("/").lower()
+    best_len, best = -1, None
+    for prefix, distro in (mapping or {}).items():
+        pref = (prefix or "").replace("\\", "/").rstrip("/").lower()
+        if not pref or not distro:
+            continue
+        if target == pref or target.startswith(pref + "/"):
+            if len(pref) > best_len:
+                best_len, best = len(pref), distro
+    return best

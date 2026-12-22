@@ -17,7 +17,7 @@ from typing import Any, Optional
 from agent.terminal_env_provider import TerminalEnvironmentProvider
 
 from . import wsl
-from .config import ENV_DISTRO, ENV_USER, resolve_distro
+from .config import ENV_DISTRO, ENV_DISTRO_MAP, ENV_USER, parse_distro_map, resolve_distro, resolve_distro_for_cwd
 
 logger = logging.getLogger(__name__)
 
@@ -164,7 +164,8 @@ class WslProvider(TerminalEnvironmentProvider):
         distros = wsl.list_distros(exe)
         if not distros:
             raise wsl.WslError("no WSL distro is installed; run `wsl --install -d Ubuntu` first")
-        distro = resolve_distro(os.environ.get(ENV_DISTRO), distros, wsl.default_distro(exe))
+        mapped = resolve_distro_for_cwd(cwd, parse_distro_map(os.environ.get(ENV_DISTRO_MAP, "")))
+        distro = mapped or resolve_distro(os.environ.get(ENV_DISTRO), distros, wsl.default_distro(exe))
         user = os.environ.get(ENV_USER) or None
         return WslEnvironment(exe=exe, distro=distro or distros[0], cwd=cwd or "~",
                               timeout=timeout, user=user)
