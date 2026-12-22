@@ -10,6 +10,7 @@ sees at ``/mnt/<drive>``.
 
 from __future__ import annotations
 
+import inspect
 import logging
 import threading
 from typing import Any, Optional
@@ -28,6 +29,14 @@ logger = logging.getLogger(__name__)
 
 #: ``wslpath`` is one CLI call per distro, and the answer cannot change while a session runs.
 #: Keyed by (exe, distro) so two Hermes profiles pointing at different distros stay apart.
+#: BaseEnvironment._wrap_command gained keyword-only ``cwd_fallback`` in Hermes 0.22; forward
+#: it when the installed base declares it and stay valid on older bases that do not.
+try:
+    _WRAP_HAS_CWD_FALLBACK = "cwd_fallback" in inspect.signature(
+        BaseEnvironment._wrap_command).parameters
+except (TypeError, ValueError):  # pragma: no cover - defensive
+    _WRAP_HAS_CWD_FALLBACK = False
+
 _mount_root_cache: dict[tuple[str, str], str] = {}
 _mount_root_lock = threading.Lock()
 
@@ -106,7 +115,7 @@ class WslEnvironment(BaseEnvironment):
             result.setdefault("exit_code", result["returncode"])
         return result
 
-    def _wrap_command(self, command: str, cwd: str) -> str:
+    def _wrap_command(self, command: str, cwd: str, *, cwd_fallback: bool = False) -> str:
         """Rewrite the trailing cwd marker so a ``cd`` survives to the next command.
 
         The stock marker reads ``printf ... "$(pwd -P)"``. Under WSL, a forked-but-not-exec'd
@@ -120,7 +129,10 @@ class WslEnvironment(BaseEnvironment):
         If a future Hermes changes the marker's shape the replacement simply does not apply and
         the stock behaviour returns — degraded, not broken.
         """
-        script = super()._wrap_command(command, cwd)
+        if _WRAP_HAS_CWD_FALLBACK:
+            script = super()._wrap_command(command, cwd, cwd_fallback=cwd_fallback)
+        else:
+            script = super()._wrap_command(command, cwd)
         marker = self._cwd_marker
         stock = f"printf '\\n{marker}%s{marker}\\n' \"$(pwd -P)\""
         if stock not in script:
